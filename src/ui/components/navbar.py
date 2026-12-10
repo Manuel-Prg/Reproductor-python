@@ -2,9 +2,9 @@ import os
 import tkinter as tk
 from src.config.styles import COLOR_PURPLE, ICONS_DIR,COLOR_NAVBAR_BG
 
-
 class Navbar(tk.Frame):
-    def __init__(self, root):
+    def __init__(self, root, on_search=None, on_config=None):
+        
         super().__init__(root, bg=COLOR_NAVBAR_BG, height=60)
         self.pack_propagate(False)
 
@@ -28,7 +28,8 @@ class Navbar(tk.Frame):
             bg = COLOR_PURPLE,
             bd = 0,
             relief = "flat",
-            cursor="hand2"
+            cursor="hand2",
+            command=on_config,
             )
         btn_config.pack(side="right", padx=25)
         
@@ -38,7 +39,8 @@ class Navbar(tk.Frame):
             image=self.icon_buscar,
             bg = COLOR_PURPLE,
             fg = "white",
-            font = ("Arial", 12, "bold")
+            font = ("Arial", 12, "bold"),
+            command=on_search,
             )
         lbl_buscar.pack(side="left", padx=(0, 6))
 
@@ -57,4 +59,8 @@ class Navbar(tk.Frame):
         )
         self.entry_buscar.pack(side="left")
 
-
+        if on_search:
+            self.entry_buscar.bind(
+                "<KeyRelease>",
+                lambda _evento: on_search(self.entry_buscar.get())
+            )

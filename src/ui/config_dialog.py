@@ -60,43 +60,66 @@ class configDialog(tk.Toplevel):
         if self.on_select_folder:
             self.icon_folder = tk.PhotoImage(
                 file=os.path.join(ICONS_DIR, "folder_open.png"))
-'''
+
             btn_carpeta = tk.Button( 
                                 bg = COLOR_PURPLE,
                                 bd = 0,
+                                text= "Cambiar / Agregar Carpeta",
+                                pady= 12,
+                                padx=6,
+                                image=self.icon_folder,
+                                activebackground=COLOR_PURPLE,   
+                                font=(("Arial"), 9, "bold"),
                                 relief = "flat",
                                 cursor="hand2",
-                                command=self.abrir_directorio,
+                                command=self._seleccionar_carpeta_y_cerrar,
                                 ).pack(side="right", padx=10)
 
 
-                    
-    def abrir_directorio(self):
-        ruta = filedialog.askdirectory(title="Seleccionar carpeta de música")
-        if not ruta:
-            return
-                                
-        formatos = (".mp3", ".wav", ".ogg", ".flac")
-        self.canciones = []
+            btn_carpeta.image = self.icon_folder
+            btn_carpeta.pack(side="left")
 
+            tk.Button(
+                acciones,
+                text="Cerrar",
+                bg=COLOR_PURPLE,
+                fg="#FFFFFF",
+                font=("Segoe UI", 9, "bold"),
+                bd=0,
+                padx=16,
+                pady=6,
+                cursor="hand2",
+                command=self.destroy,
+            ).pack(side="right")
+    
+    def _agregar_fila_info(self, contenedor, etiqueta, valor, wrap=0):
 
-        try: 
-                        for i, archivos in enumerate(os.listdir(ruta)):
-                            if archivos.lower().endswith(formatos):
-                                nombre = os.path.splitext(archivos)[0]
-                                self.canciones.append(
-                                                {
-                                                    "id": i,
-                                                    "titulo": nombre,
-                                                    "artistra": "Arvhivo Local",
-                                                    "ruta": os.path.join(ruta, archivos)
-                                                }
-                                            )
-        except Exception as e:
-           print(f"hubo un error en leer el directorio seleccionado: {e}")
+        fila = tk.Frame(contenedor, bg=COLOR_NAVBAR_BG)
+        fila.pack(fill=x, ancho="n")
 
+        tk.Label(
+            fila,
+            text="etiqueta",
+            bg=COLOR_NAVBAR_BG,
+            fg="#333333",
+            font=("Segoe UI", 9, "bold"),
+            width=20,
+            anchor="w",
+        ).pack(side="left", anchor="n")
 
-'''
+        tk.Label(
+            fila,
+            text=valor,
+            bg=COLOR_NAVBAR_BG,
+            fg="#555555",
+            font=("Segoe UI", 9),
+            anchor="w",
+            justify="left",
+            wraplength=wrap,
+        ).pack(side="left", fill="x", expand=True)
 
-
+    def _seleccionar_carpeta_y_cerrar(self):
+        self.desroy()
+        if self.on_select_folder:
+            self.on_select_folder()
 

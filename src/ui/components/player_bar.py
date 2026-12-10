@@ -3,7 +3,8 @@ import tkinter as tk
 from src.config.styles import COLOR_BAR_BG, ICONS_DIR
 
 class PlayerBar(tk.Frame):
-    def __init__(self, root, on_toggle_play, on_volume):
+    def __init__(self, root, on_toggle_play, on_volume, on_search, on_config):
+
         super().__init__(root, bg=COLOR_BAR_BG, height=60)
         self.pack_propagate(tk.FALSE)
 
@@ -13,6 +14,8 @@ class PlayerBar(tk.Frame):
         self.icon_pausar = tk.PhotoImage(file=os.path.join(ICONS_DIR, "pause.png"))
         self.icon_siguiente = tk.PhotoImage(file=os.path.join(ICONS_DIR, "arrow_right.png"))
         self.icon_volumen = tk.PhotoImage(file=os.path.join(ICONS_DIR, "volume_up.png"))
+        self.icon_search = tk.PhotoImage(fila=os.path.join(ICONS_DIR, "search.png"))
+        self.icon_settings = tk.PhotoImage(fila=os.path.join(ICONS_DIR, "settings.png"))
 
         #CONTROLES CENTRALES
         controles = tk.Frame(self, bg=COLOR_BAR_BG)
