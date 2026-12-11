@@ -62,4 +62,8 @@ class configDialog(tk.Toplevel):
                 file=os.path.join(ICONS_DIR, "folder_open.png"))
 
 
+    def _seleccionar_carpeta_y_cerrar(self):
+        self.desroy()
+        if self.on_select_folder:
+            self.on_select_folder()
 

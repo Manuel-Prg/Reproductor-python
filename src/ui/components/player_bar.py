@@ -6,12 +6,12 @@ from src.config.styles import COLOR_BAR_BG, ICONS_DIR
 Clase PlayerBar: Representa la barra de reproducción de música en la interfaz de usuario
 """
 class PlayerBar(tk.Frame):
-    """
-    los parámetros de la clase PlayerBar son:
-    - root: La ventana principal de la aplicación
-    - on_toggle_play: Función para alternar la reproducción
-    - on_volume: Función para controlar el volumen
-    """
+    
+    #los parámetros de la clase PlayerBar son:
+    #- root: La ventana principal de la aplicación
+    #- on_toggle_play: Función para alternar la reproducción
+    #- on_volume: Función para controlar el volumen
+    #"""
     def __init__(self, root, on_toggle_play, on_volume):
         super().__init__(root, bg=COLOR_BAR_BG, height=60)
         self.pack_propagate(tk.FALSE)
@@ -25,6 +25,8 @@ class PlayerBar(tk.Frame):
         self.icon_pausar = tk.PhotoImage(file=os.path.join(ICONS_DIR, "pause.png"))
         self.icon_siguiente = tk.PhotoImage(file=os.path.join(ICONS_DIR, "arrow_right.png"))
         self.icon_volumen = tk.PhotoImage(file=os.path.join(ICONS_DIR, "volume_up.png"))
+        self.icon_search = tk.PhotoImage(fila=os.path.join(ICONS_DIR, "search.png"))
+        self.icon_settings = tk.PhotoImage(fila=os.path.join(ICONS_DIR, "settings.png"))
 
         #CONTROLES CENTRALES
         controles = tk.Frame(self, bg=COLOR_BAR_BG)
@@ -37,7 +39,7 @@ class PlayerBar(tk.Frame):
         """
         #Botones controls
         btn_corazon = tk.Button(
-            controles,image = self.icon_corazon, bd=0, relief="flat", bg = COLOR_BAR_BG, cursor="hand2", command=on_toggle_fav , font=("Arial",10,"bold")
+            controles,image = self.icon_corazon, bd=0, relief="flat", bg = COLOR_BAR_BG, cursor="hand2", command=on_toggle_fav, font=("Arial",10,"bold")
         ).grid(row=0, column=0, padx=8)
 
         btn_anterior = tk.Button(
@@ -49,11 +51,11 @@ class PlayerBar(tk.Frame):
         ).grid(row=0, column=2, padx=8)
 
         btn_siguiente = tk.Button(
-            controles,image = self.icon_siguiente, bd=0, relief="flat", bg = COLOR_BAR_BG, cursor="hand2",command=  on_next , font=("Arial",10,"bold")
+            controles,image = self.icon_siguiente, bd=0, relief="flat", bg = COLOR_BAR_BG, cursor="hand2",command=on_next , font=("Arial",10,"bold")
         ).grid(row=0, column=3, padx=6)
 
         btn_volumen = tk.Button(
-            controles,image = self.icon_volumen, bd=0, relief="flat", bg = COLOR_BAR_BG, cursor="hand2", command = on_volume, font=("Arial",10,"bold")
+            controles,image = self.icon_volumen, bd=0, relief="flat", bg = COLOR_BAR_BG, cursor="hand2", command=on_volume, font=("Arial",10,"bold")
         ).grid(row=0, column=4, padx=8)
 
 
