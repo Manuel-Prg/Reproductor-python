@@ -11,6 +11,9 @@ class PlayerBar(tk.Frame):
     #- root: La ventana principal de la aplicación
     #- on_toggle_play: Función para alternar la reproducción
     #- on_volume: Función para controlar el volumen
+    #- >>>
+    #- <<<
+    #- ==========
     #"""
     def __init__(self, root, on_toggle_play, on_volume):
         super().__init__(root, bg=COLOR_BAR_BG, height=60)
@@ -25,8 +28,7 @@ class PlayerBar(tk.Frame):
         self.icon_pausar = tk.PhotoImage(file=os.path.join(ICONS_DIR, "pause.png"))
         self.icon_siguiente = tk.PhotoImage(file=os.path.join(ICONS_DIR, "arrow_right.png"))
         self.icon_volumen = tk.PhotoImage(file=os.path.join(ICONS_DIR, "volume_up.png"))
-        self.icon_search = tk.PhotoImage(fila=os.path.join(ICONS_DIR, "search.png"))
-        self.icon_settings = tk.PhotoImage(fila=os.path.join(ICONS_DIR, "settings.png"))
+        self.icon_fav = tk.PhotoImage(file=os.path.join(ICONS_DIR, favorite_active.png))
 
         #CONTROLES CENTRALES
         controles = tk.Frame(self, bg=COLOR_BAR_BG)
@@ -71,6 +73,18 @@ class PlayerBar(tk.Frame):
         tk.Scale(track, from_=0, to=100, orient="horizontal").pack(side="left", fill="x", expand=True, padx=8)
         tk.Label(track, text="0:00", bg= COLOR_BAR_BG, font=("Arial", 10, "bold")).pack(side=tk.RIGHT, padx = 5 )
 
+        self.btn_fav = tk.Button(
+            controles,
+            image=self.icon_fav,
+            bg=COLOR_BAR_BG,
+            activebackground=COLOR_BAR_BG,
+            bg=0,
+            cursor="hand2",
+            command=on_toggle_play
+        )
+        self.btn_fav.image = self.icon_fav
+        self.btn_fav.grid(row=0, column=0, padx=8)
+
     """
     función para cambiar el icono del botón de reproducción dependiendo del estado de reproducción
     """
@@ -78,7 +92,11 @@ class PlayerBar(tk.Frame):
         nuevo_icono = self.icon_pausar if reproduciendo else self.icon_reproducir
         self.btn_play.config(image = nuevo_icono)
         self.btn_play.image = nuevo_icono
-            
+    
+
+    def set_favorito_activo(self, activo):
+        color_fondo = "#FFCCD5" if activo else COLOR_BAR_BG   
+        self.btn_fav.config(bg=color_fondo, activekground=color_fondo)   
 #el botón de pausa tiene ser una función tiene que escuchar la variable reproduciendo
 #btn_play con una condicional if else
         '''

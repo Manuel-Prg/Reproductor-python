@@ -1,19 +1,41 @@
 import os
 import tkinter as tk
-from tkinter import filedialog
+from tkinter import filedialog, messagebox, ttk
 from src.config.styles import COLOR_PURPLE, COLOR_BG, ICONS_DIR
 from src.core.audio_player import AudioPlayer
 from src.ui.components.card_cancion import CardCancion
 from src.ui.components.player_bar import PlayerBar
 from src.ui.components.navbar import Navbar
+from src.ui.components.config_dialog import ConfigDialog
+
+from src.database import(
+    inicializar_base_de_datos,
+    obtener_todas_las_canciones,
+    sincronizar_canciones_carpeta,
+    buscar_canciones,
+    alternar_favorito,
+    obtener_favoritos,
+    registrar_historial
+)
 
 class APPMusicPlayer(tk.Tk):
     def __init__(self):
+
         super().__init__()
         self.title("Reproductor de musica")
         self.geometry("800x600")
         self.minsize(800, 600)
         self.configure(bg=COLOR_BG)
+
+        #inicializar la bd
+        inicializar_base_de_datos()
+
+        #estado de la paginación
+        self.pagina_actual = 0
+        self.canciones_por_paginar = 24
+
+        self.canciones = obtener_todas_las_canciones()
+
 
         self.icon_abrir_direct = tk.PhotoImage(file=os.path.join(ICONS_DIR, "folder_open.png"))
         self.icon_folder = tk.PhotoImage(file=os.path.join(ICONS_DIR, "folder.png"))
@@ -23,10 +45,14 @@ class APPMusicPlayer(tk.Tk):
         self.audio = AudioPlayer()
         self.reproduciendo = False
         self.cancion_actual = None
-        self.canciones = []
+        self.viendo_favoritos = False
 
         #1. Barra de superior
-        self.navbar = Navbar(self)
+        self.navbar = Navbar(
+            self,
+            on_search=self.buscar_canciones_ui,
+            on_config=abrir_configuracion
+        )
         self.navbar.pack(side="top", fill="x")
 
         #2. Barra de acciones
@@ -47,14 +73,35 @@ class APPMusicPlayer(tk.Tk):
         self.player_bar = PlayerBar(
             self,
             on_toggle_play=self.toggle_play,
-            on_volume=self.set_volume
+            on_volume=self.audio.ajustar_volumen,
+            on_toggle_fav=self.toggle_favorito_actual,
+            on_prev=self.anterior_cancion,
+            on_next=self.siguiente_cancion
         )
         self.player_bar.pack(side="bottom", fill="x")
+
+        self.btn_filtro_playlist = tk.Button(
+            frame_hub, text="✪  Favoritos  ▼",
+            bg=COLOR_PURPLE_LIGHT, fg= "#FFFFFF",
+            font=("Segoe UI", 9, "bold"), bd=0, padx=14, pady=5, cursor="hand2",
+            command= self.toggle_vista_favoritos,
+        )
+        self.btn_filtro_playlist.pack(side="right")
+
 
         #4. contenedor central de las cards y de las carpetas
 
         self.frame_grid = tk.Frame(self, bg=COLOR_BG, padx=20, pady=20)
         self.frame_grid.pack(fill="both", expand=True, padx=25, pady=(15, 0))
+
+        self.frame_contenedor = tk.Frame(self, bg= COLOR_GRID_BG)
+        self.frame_contenedor.pack(fill="both",expand=True, padx=25, pady=(10,5) )
+
+        #barra de paginación de las card 
+        self.frame_paginacion = tk.Frame(self.frame_contenedor, bg= COLOR_FRID_BG, pady=6)
+        self.frame_paginacion.pack(fill="x", side="bottom")
+
+        
 
         #mostramos el estado incial de la app
         self.actualizar_vista_canciones()
