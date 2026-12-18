@@ -2,19 +2,19 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE
     IF NOT EXISTS canciones (
-        id INTERGER PRIMARY KEY AUTOINCREMENT,
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
         titulo TEXT NOT NULL,
         artista TEXT DEFAULT 'Archivo Local',
         album TEXT DEFAULT 'Desconocido',
         duracion TEXT DEFAULT '0:00',
         ruta TEXT NOT NULL UNIQUE,
-        favorito INTERGER DEFAULT 0,
+        favorito INTEGER DEFAULT 0,
         fecha_agregado TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
 
 CREATE TABLE
     IF NOT EXISTS lista_reproduccion (
-        id INTERGER PRIMARY KEY AUTOINCREMENT,
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
         nombre TEXT NOT NULL UNIQUE,
         descripcion TEXT DEFAULT '',
         fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -22,10 +22,10 @@ CREATE TABLE
 
 CREATE TABLE
     IF NOT EXISTS Playlist_canciones (
-        id INTERGER PRIMARY KEY AUTOINCREMENT,
-        playlist_id INTERGER NOT NULL,
-        canciones_id INTERGET NOT NULL,
-        orden INTERGER DEFAULT 0,
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        playlist_id INTEGER NOT NULL,
+        canciones_id INTEGET NOT NULL,
+        orden INTEGER DEFAULT 0,
         fecha_agregado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (playlist_id) REFERENCES lista_reproduccion (id) ON DELETE CASCADE,
         FOREIGN KEY (cancion_id) REFERENCES canciones (id) ON DELETE CASCADE,
@@ -34,7 +34,7 @@ CREATE TABLE
 
 CREATE TABLE
     IF NOT EXISTS historial_reproduccion (
-        id INTERGER PRIMARY KEY AUTOINCREMENT,
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
         cancion_id INTERGER NOT NULL,
         fecha_reproduccion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (cancion_id) REFERENCES canciones (id) ON DELETE CASCADE
