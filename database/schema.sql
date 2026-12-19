@@ -32,6 +32,7 @@ CREATE TABLE
         UNIQUE (playlist_id, cancion_id)
     );
 
+
 CREATE TABLE
     IF NOT EXISTS historial_reproduccion (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -40,6 +41,6 @@ CREATE TABLE
         FOREIGN KEY (cancion_id) REFERENCES canciones (id) ON DELETE CASCADE
     );
 
-CREATE INDEX IF NOT EXISTS idx_canciones_titulo ON canciones (titulos);
-CREATE INDEX IF NOT EXISTS idx_canciones_favorito ON canciones (favoritos);
+CREATE INDEX IF NOT EXISTS idx_canciones_titulo ON canciones (titulo);
+CREATE INDEX IF NOT EXISTS idx_canciones_favorito ON canciones (favorito);
 CREATE INDEX IF NOT EXISTS idx_playlist_canciones_lista ON playlist_canciones (playlist_id);
