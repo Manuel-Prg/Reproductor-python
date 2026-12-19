@@ -7,7 +7,7 @@ class Navbar(tk.Frame):
 
     def __init__(self, master, on_search=None, on_config=None):
 
-        super().__init__(master, bg="#FFFFFF", height=60)
+        super().__init__(master, bg="#111318", height=60)
         self.pack_propagate(False)
 
         self.icon_search = tk.PhotoImage(file=os.path.join(ICONS_DIR, "search.png"))
@@ -38,7 +38,7 @@ class Navbar(tk.Frame):
         self.btn_config = tk.Button(
             self,
             image=self.icon_settings,
-            bg="#FFFFFF",
+            bg="#9300FF",
             activebackground="#FFFFFF",
             bd=0,
             cursor="hand2",

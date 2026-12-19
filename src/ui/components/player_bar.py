@@ -12,7 +12,7 @@ class PlayerBar(tk.Frame):
         self.pack_propagate(False)
 
         self.icon_heart = tk.PhotoImage(file=os.path.join(ICONS_DIR, "favorite.png"))
-        self.icon_prev = tk.PhotoImage(file=os.path.join(ICONS_DIR, "arrow_left.png"))
+        self.icon_prev = tk.PhotoImage(file=os.path.join(ICONS_DIR, "skip_previous.png"))
         self.icon_play = tk.PhotoImage(file=os.path.join(ICONS_DIR, "play_arrow.png"))
         self.icon_pause = tk.PhotoImage(file=os.path.join(ICONS_DIR, "pause.png"))
         self.icon_next = tk.PhotoImage(file=os.path.join(ICONS_DIR, "skip_next.png"))
