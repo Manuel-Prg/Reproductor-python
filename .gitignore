@@ -3,3 +3,8 @@ __pycache__/
 
 docs/
 .vscode/
+
+*.pyc
+*.db
+database/*.db
+s

@@ -6,7 +6,7 @@ from src.core.audio_player import AudioPlayer
 from src.ui.components.navbar import Navbar
 from src.ui.components.card_cancion import CardCancion
 from src.ui.components.player_bar import PlayerBar
-
+from src.ui.config_dialog import configDialog
 from src.database import (
     inicializar_base_de_datos,
     obtener_todas_las_canciones,
@@ -434,7 +434,7 @@ class AppMusicPlayer(tk.Tk):
         """
         total_canciones = len(obtener_todas_las_canciones())
         total_favoritos = len(obtener_favoritos())
-        ConfigDialog(
+        configDialog(
             self,
             total_canciones=total_canciones,
             total_favoritos=total_favoritos,

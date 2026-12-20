@@ -129,6 +129,10 @@ git restore --staged nombre-archivo.ext
 
 # Crear un nuevo commit que revierte los cambios de un commit previo
 git revert <ID_DEL_COMMIT>
+
+#Elemina archivos binarios ya rastreados de git
+git rm -r --cached "**/__pycache__"
+git rm --cached database/database.db
 ```
 
 ---

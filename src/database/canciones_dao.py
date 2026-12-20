@@ -28,12 +28,11 @@ def insertar_o_actualizar_cacion():
 
 def sincronizar_canciones_carpeta(lista_canciones, ruta_db = None):
     consulta = """
-        INSERT INTO canciones (titulo, artista, album, duracion, ruta, favorito)
-                    VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO canciones (titulo, artista, album, duracion, ruta)
+                    VALUES (?, ?, ?, ?, ?)
                     ON CONFLICT(ruta) DO UPDATE SET
                     titulo = excluded.titulo,
-                    artista = excluded.artista,
-                    
+                    artista = excluded.artista
                 """
     procesados = 0
 
@@ -126,7 +125,7 @@ def alternar_favorito(cancion_id, ruta_db=None):
 def obtener_favoritos(ruta_db=None):
 
     consulta = """
-        SELECT * FROM canciones WHERE favoritos = 1 ORDER BY titulo COLLATE NOCASE ASC;"""
+        SELECT * FROM canciones WHERE favorito = 1 ORDER BY titulo COLLATE NOCASE ASC;"""
 
     try:
         with obtener_conexion(ruta_db) as conexion:
