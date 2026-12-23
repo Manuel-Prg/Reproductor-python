@@ -1,5 +1,6 @@
 import os
 import tkinter as tk
+from mutagen import File
 from tkinter import filedialog, messagebox, ttk
 from src.config.styles import COLOR_BG, COLOR_PURPLE, COLOR_PURPLE_LIGHT, COLOR_GRID_BG
 from src.core.audio_player import AudioPlayer
@@ -124,6 +125,18 @@ class AppMusicPlayer(tk.Tk):
         if not ruta:
             return
 
+        """
+        obtener la duración de cada archivo de audio usando mutagen y su duración en segundos y minutos
+        y luego convertirlo a formato mm:ss para guardarlo en la base de datos
+        """
+        ruta_archivo=File(ruta)
+
+        for archivo_audio in ruta_archivo:
+            duracion = archivo_audio.info.length
+            minutos = int(duracion // 60)
+            segundos = int(duracion % 60)
+            duracion = f"{minutos}:{segundos}"
+
         formatos = (".mp3", ".wav", ".ogg", ".flac")
         nuevas_canciones = []
 
@@ -136,8 +149,8 @@ class AppMusicPlayer(tk.Tk):
                             "titulo": nombre,
                             "artista": "Archivo Local",
                             "album": "Desconocido",
-                            "duracion": "0:00",
-                            "ruta": os.path.join(carpeta_actual, archivo)
+                            "duracion": duracion,
+                            "ruta": os.path.join(carpeta_actual,archivo)
                         })
 
             if nuevas_canciones:

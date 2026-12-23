@@ -77,10 +77,20 @@ class PlayerBar(tk.Frame):
         track = tk.Frame(self, bg=COLOR_BAR_BG)
         track.pack(fill="x", padx=35, pady=(2, 6))
 
-        tk.Label(track, text="0:00", bg=COLOR_BAR_BG, font=("Segoe UI", 8)).pack(side="left", padx=5)
-        ttk.Scale(track, from_=0, to=100, orient="horizontal").pack(side="left", fill="x", expand=True, padx=8)
-        tk.Label(track, text="0:00", bg=COLOR_BAR_BG, font=("Segoe UI", 8)).pack(side="left", padx=5)
+        """
+        los elementos de la barra de progreso se empaquetan directamente en el frame track, y no se guardan como atributos de la clase PlayerBar. 
+        Esto significa que no se pueden acceder directamente desde fuera de la clase, pero se pueden manipular a través de los métodos que se definan en la clase.
+        """
+        self.lbl_tiempo_actual=tk.Label(track, text="0:00", bg=COLOR_BAR_BG, font=("Segoe UI", 8))
+        self.lbl_tiempo_actual.pack(side="left", padx=5) 
 
+        self.barra_de_progreso=ttk.Scale(track, from_=0, to=100, orient="horizontal")
+        self.barra_de_progreso.pack(side="left", fill="x", expand=True, padx=8)
+        
+        self.lbl_duracion=tk.Label(track, text="0:00", bg=COLOR_BAR_BG, font=("Segoe UI", 8))
+        self.lbl_duracion.pack(side="left", padx=5)
+
+        #Barra de volumen
         lbl_volume = tk.Label(track, image=self.icon_volume, bg=COLOR_BAR_BG)
         lbl_volume.image = self.icon_volume
         lbl_volume.pack(side="left", padx=(18, 4))
