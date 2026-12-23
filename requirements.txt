@@ -1,2 +1,2 @@
 pygame-ce>=2.5.0
-mutagen
+mutagen>=1.47.0

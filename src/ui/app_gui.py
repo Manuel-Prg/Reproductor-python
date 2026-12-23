@@ -1,13 +1,25 @@
+"""Módulo de Interfaz Gráfica de Usuario (GUI) del Reproductor de Música.
+
+Construido con Tkinter, integrando componentes modulares (Navbar, PlayerBar, CardCancion),
+el motor de audio Pygame y la capa de persistencia en Base de Datos SQLite.
+"""
+
 import os
 import tkinter as tk
-from mutagen import File
 from tkinter import filedialog, messagebox, ttk
 from src.config.styles import COLOR_BG, COLOR_PURPLE, COLOR_PURPLE_LIGHT, COLOR_GRID_BG
-from src.core.audio_player import AudioPlayer
+from src.core.audio_player import AudioPlayer, formatear_duracion
 from src.ui.components.navbar import Navbar
 from src.ui.components.card_cancion import CardCancion
 from src.ui.components.player_bar import PlayerBar
 from src.ui.config_dialog import configDialog
+
+# =========================================================================
+# CAMBIO: IMPORTACIÓN DE LA CAPA DE BASE DE DATOS
+# =========================================================================
+# - Qué se cambió: Se importan las funciones DAO y de conexión a SQLite
+#   para inicializar las tablas al inicio, persistir canciones al escanear,
+#   filtrar por búsqueda en tiempo real, alternar favoritos y registrar historial.
 from src.database import (
     inicializar_base_de_datos,
     obtener_todas_las_canciones,
@@ -15,8 +27,10 @@ from src.database import (
     buscar_canciones,
     alternar_favorito,
     obtener_favoritos,
-    registrar_historial
+    registrar_historial,
+    actualizar_duracion_cancion
 )
+
 
 class AppMusicPlayer(tk.Tk):
     """Ventana principal y orquestador del reproductor de música."""
@@ -29,19 +43,43 @@ class AppMusicPlayer(tk.Tk):
         self.minsize(900, 600)
         self.configure(bg=COLOR_BG)
 
+        # =========================================================================
+        # CAMBIO: INICIALIZACIÓN DE LA BASE DE DATOS
+        # =========================================================================
+        # - Qué se cambió: Se asegura la creación de tablas (canciones, playlists, etc.)
+        #   antes de construir los widgets o intentar consultar datos previos.
         inicializar_base_de_datos()
 
         # Estado y audio
         self.audio = AudioPlayer()
         self.reproduciendo = False
         self.cancion_actual = None
+        self.duracion_actual_seg = 0
         self.viendo_favoritos = False
 
+        # =========================================================================
+        # CAMBIO: ESTADO DE PAGINACIÓN PARA BIBLIOTECAS GRANDES
+        # =========================================================================
+        # - Qué se agregó: Control de página actual y límite de tarjetas por página
+        #   (24 cards = 6 filas de 4 columnas) para que Tkinter renderice al instante
+        #   incluso con cientos o miles de canciones en la base de datos.
         self.pagina_actual = 0
         self.canciones_por_pagina = 24
 
+        # =========================================================================
+        # CAMBIO: RECUPERACIÓN DE CANCIONES GUARDADAS DESDE SQLITE
+        # =========================================================================
+        # - Qué se cambió: En lugar de iniciar siempre con una lista vacía [],
+        #   se consultan las canciones registradas en sesiones anteriores en la BD.
         self.canciones = obtener_todas_las_canciones()
 
+        # 1. Barra superior (con callback de búsqueda en tiempo real)
+        # =========================================================================
+        # CAMBIO: VINCULACIÓN DE BÚSQUEDA Y CONFIGURACIÓN A LA NAVBAR
+        # =========================================================================
+        # - Qué se cambió: Se pasa 'on_search=self.buscar_canciones_ui' para
+        #   filtrar canciones en la BD y 'on_config=self.abrir_configuracion'
+        #   para abrir la ventana modal de configuración al pulsar el engrane.
         self.navbar = Navbar(
             self,
             on_search=self.buscar_canciones_ui,
@@ -60,6 +98,11 @@ class AppMusicPlayer(tk.Tk):
             command=self.seleccionar_carpeta
         ).pack(side="left")
 
+        # =========================================================================
+        # CAMBIO: ACCIÓN AL BOTÓN DE LISTAS / FAVORITOS
+        # =========================================================================
+        # - Qué se cambió: Se asignó command=self.toggle_vista_favoritos para
+        #   permitir al usuario alternar entre todas las canciones y sus favoritas de la BD.
         self.btn_filtro_playlist = tk.Button(
             frame_sub, text="✪  Favoritos  ▼",
             bg=COLOR_PURPLE_LIGHT, fg="#FFFFFF",
@@ -68,6 +111,13 @@ class AppMusicPlayer(tk.Tk):
         )
         self.btn_filtro_playlist.pack(side="right")
 
+        # 3. Barra inferior de controles
+        # =========================================================================
+        # CAMBIO: CONEXIÓN DE FAVORITO Y NAVEGACIÓN (ANTERIOR / SIGUIENTE)
+        # =========================================================================
+        # - Qué se cambió: Además de play, volumen y favorito, ahora se pasan
+        #   'on_prev=self.anterior_cancion' y 'on_next=self.siguiente_cancion'
+        #   para habilitar el cambio de pista desde la barra inferior.
         self.player_bar = PlayerBar(
             self,
             on_toggle_play=self.toggle_play,
@@ -77,6 +127,18 @@ class AppMusicPlayer(tk.Tk):
             on_next=self.siguiente_cancion
         )
         self.player_bar.pack(fill="x", side="bottom")
+
+        # 4. Contenedor central con scroll vertical y paginación
+        # =========================================================================
+        # CAMBIO: CONTENEDOR DESPLAZABLE (CANVAS + SCROLLBAR) Y PAGINACIÓN
+        # =========================================================================
+        # - Qué se cambió: Se reemplazó el tk.Frame estático por un tk.Canvas con
+        #   ttk.Scrollbar vertical que envuelve a 'self.frame_grid', además de una
+        #   barra de paginación inferior.
+        # - Por qué: Al cargar cientos de canciones (ej. 500+), un Frame fijo con
+        #   rowconfigure(weight=1) aplastaba las filas hasta ocultarlas. Con Canvas
+        #   + Scrollbar + paginación, cada CardCancion conserva su altura real (175px)
+        #   y la interfaz responde rápido.
         self.frame_contenedor = tk.Frame(self, bg=COLOR_GRID_BG)
         self.frame_contenedor.pack(fill="both", expand=True, padx=25, pady=(10, 15))
 
@@ -114,6 +176,14 @@ class AppMusicPlayer(tk.Tk):
         # Mostrar estado inicial cargado desde la base de datos
         self.actualizar_vista_canciones()
 
+        # =========================================================================
+        # CAMBIO: INICIO DEL MONITOREO PERIÓDICO DEL AUDIO CON self.after()
+        # =========================================================================
+        # - Qué se agregó: Se programa una única vez el ciclo no bloqueante
+        #   'verificar_estado_audio' cada 500 ms para actualizar el progreso
+        #   y detectar cuando una canción termina de forma natural.
+        self.after(500, self.verificar_estado_audio)
+
     def seleccionar_carpeta(self):
         """Abre un diálogo para seleccionar una carpeta, escanea el audio y lo guarda en la BD.
 
@@ -125,18 +195,15 @@ class AppMusicPlayer(tk.Tk):
         if not ruta:
             return
 
-        """
-        obtener la duración de cada archivo de audio usando mutagen y su duración en segundos y minutos
-        y luego convertirlo a formato mm:ss para guardarlo en la base de datos
-        """
-        ruta_archivo=File(ruta)
-
-        for archivo_audio in ruta_archivo:
-            duracion = archivo_audio.info.length
-            minutos = int(duracion // 60)
-            segundos = int(duracion % 60)
-            duracion = f"{minutos}:{segundos}"
-
+        # =========================================================================
+        # CAMBIO: ESCANEO RECURSIVO CON os.walk() Y AVISO SI NO HAY AUDIOS
+        # =========================================================================
+        # - Qué se cambió:
+        #   1. Se reemplazó 'os.listdir(ruta)' por 'os.walk(ruta)' para detectar
+        #      canciones tanto en la carpeta elegida como dentro de sus subcarpetas.
+        #   2. Se agregó '.flac' a los formatos soportados por pygame.mixer.
+        #   3. Si no se encuentran archivos compatibles, se muestra un aviso con
+        #      'messagebox.showinfo' en lugar de no dar retroalimentación.
         formatos = (".mp3", ".wav", ".ogg", ".flac")
         nuevas_canciones = []
 
@@ -145,15 +212,28 @@ class AppMusicPlayer(tk.Tk):
                 for archivo in archivos:
                     if archivo.lower().endswith(formatos):
                         nombre = os.path.splitext(archivo)[0]
+                        ruta_completa = os.path.join(carpeta_actual, archivo)
+                        duracion_seg = self.audio.obtener_duracion_segundos(ruta_completa)
                         nuevas_canciones.append({
                             "titulo": nombre,
                             "artista": "Archivo Local",
                             "album": "Desconocido",
-                            "duracion": duracion,
-                            "ruta": os.path.join(carpeta_actual,archivo)
+                            "duracion": formatear_duracion(duracion_seg),
+                            "ruta": ruta_completa
                         })
 
+            # =========================================================================
+            # CAMBIO: PERSISTENCIA EN SQLITE TRAS EL ESCANEO
+            # =========================================================================
+            # - Qué se cambió: En lugar de reemplazar únicamente una lista en memoria,
+            #   se sincronizan masivamente en SQLite evitando duplicados de ruta, y luego
+            #   se consultan de la base de datos para mantener IDs y metadatos íntegros.
             if nuevas_canciones:
+                con_duracion = sum(1 for c in nuevas_canciones if c["duracion"] != "0:00")
+                print(
+                    f"[Escaneo] {len(nuevas_canciones)} canciones encontradas | "
+                    f"Con duración válida: {con_duracion} | En 0:00: {len(nuevas_canciones) - con_duracion}"
+                )
                 sincronizar_canciones_carpeta(nuevas_canciones)
                 self.canciones = obtener_todas_las_canciones()
                 self.pagina_actual = 0
@@ -176,6 +256,11 @@ class AppMusicPlayer(tk.Tk):
         Parámetros:
             texto (str): Cadena escrita en el buscador de la Navbar.
         """
+        # =========================================================================
+        # CAMBIO: CONSULTA A SQLITE EN TIEMPO REAL
+        # =========================================================================
+        # - Qué se cambió: Ejecuta 'buscar_canciones' en la base de datos con LIKE %texto%
+        #   y redibuja la cuadrícula con las coincidencias encontradas.
         if self.viendo_favoritos:
             # Si el usuario está viendo favoritos, filtrar sobre favoritos
             favs = obtener_favoritos()
@@ -192,7 +277,11 @@ class AppMusicPlayer(tk.Tk):
 
     def toggle_vista_favoritos(self):
         """Alterna la vista entre todas las canciones y únicamente las marcadas como favoritas."""
-
+        # =========================================================================
+        # CAMBIO: FILTRO DE FAVORITOS USANDO LA BASE DE DATOS
+        # =========================================================================
+        # - Qué se cambió: Permite alternar la cuadrícula entre todas las canciones
+        #   y las canciones con 'favorito = 1' en la base de datos.
         if not self.viendo_favoritos:
             self.canciones = obtener_favoritos()
             self.viendo_favoritos = True
@@ -207,7 +296,11 @@ class AppMusicPlayer(tk.Tk):
 
     def toggle_favorito_actual(self):
         """Alterna el estado de favorito de la canción en reproducción en la base de datos."""
-
+        # =========================================================================
+        # CAMBIO: ACTUALIZACIÓN DE FAVORITOS EN BASE DE DATOS
+        # =========================================================================
+        # - Qué se cambió: Llama a 'alternar_favorito' en SQLite para la canción actual,
+        #   actualiza el diccionario en memoria y el color del botón en PlayerBar.
         if not self.cancion_actual or "id" not in self.cancion_actual:
             return
 
@@ -359,13 +452,98 @@ class AppMusicPlayer(tk.Tk):
         self.reproduciendo = True
         self.player_bar.set_play_icon(True)
 
+        # =========================================================================
+        # CAMBIO: REGISTRO DE HISTORIAL Y ACTUALIZACIÓN DE BOTÓN FAVORITO
+        # =========================================================================
+        # - Qué se cambió: Se registra la reproducción en 'historial_reproduccion'
+        #   y se actualiza el estado visual del corazón en PlayerBar según la BD.
         if "id" in cancion and cancion["id"]:
             registrar_historial(cancion["id"])
 
         es_fav = bool(cancion.get("favorito", 0))
         self.player_bar.set_favorito_activo(es_fav)
 
+        # =========================================================================
+        # CAMBIO: RESOLUCIÓN DE DURACIÓN TOTAL Y REINICIO DEL PROGRESO VISUAL
+        # =========================================================================
+        # - Qué se agregó: Se obtiene la duración en segundos desde el campo
+        #   'duracion' de la BD; si aún estaba en '0:00', se lee con mutagen
+        #   al vuelo y se guarda en SQLite para futuras sesiones.
+        duracion_bd = cancion.get("duracion", "0:00")
+        self.duracion_actual_seg = self._parsear_duracion_a_segundos(duracion_bd)
+        print(
+            f"[Reproducción] '{cancion.get('titulo')}' | "
+            f"Duración en BD: '{duracion_bd}' ({self.duracion_actual_seg}s)"
+        )
+        if self.duracion_actual_seg <= 0:
+            duracion_leida = int(self.audio.obtener_duracion_segundos(cancion["ruta"]))
+            if duracion_leida > 0:
+                self.duracion_actual_seg = duracion_leida
+                duracion_texto = formatear_duracion(duracion_leida)
+                cancion["duracion"] = duracion_texto
+                actualizado = False
+                if cancion.get("id"):
+                    actualizado = actualizar_duracion_cancion(cancion["id"], duracion_texto)
+                print(
+                    f"[Reproducción] Duración calculada al vuelo: '{duracion_texto}' "
+                    f"({duracion_leida}s) | Guardada en BD: {actualizado}"
+                )
+            else:
+                print(
+                    f"[Reproducción] No se pudo calcular duración al vuelo para "
+                    f"'{cancion.get('titulo')}' (seguirá en 0:00)."
+                )
+
+        self.player_bar.actualizar_progreso(0, self.duracion_actual_seg)
         self.audio.reproducir(cancion["ruta"])
+
+    # =========================================================================
+    # CAMBIO: CONVERSIÓN DE DURACIÓN Y MONITOREO PERIÓDICO DE AUDIO
+    # =========================================================================
+    # - Qué se agregó:
+    #   1. _parsear_duracion_a_segundos(): Convierte 'm:ss' (de la BD) a segundos.
+    #   2. verificar_estado_audio(): Consulta cada 500 ms a AudioPlayer usando
+    #      self.after() sin congelar Tkinter, actualiza PlayerBar y avanza a
+    #      la siguiente pista cuando la canción actual finaliza.
+    @staticmethod
+    def _parsear_duracion_a_segundos(duracion_texto) -> int:
+        """Convierte una cadena 'm:ss' o 'h:mm:ss' a segundos enteros."""
+        if not duracion_texto or not isinstance(duracion_texto, str):
+            return 0
+        try:
+            partes = [int(p) for p in duracion_texto.strip().split(":")]
+            if len(partes) == 2:
+                return partes[0] * 60 + partes[1]
+            if len(partes) == 3:
+                return partes[0] * 3600 + partes[1] * 60 + partes[2]
+        except ValueError:
+            pass
+        return 0
+
+    def verificar_estado_audio(self):
+        """Monitorea periódicamente el estado de pygame.mixer cada 500 ms sin bloquear la GUI.
+
+        Si la pista sigue activa, actualiza el tiempo transcurrido y el slider en PlayerBar.
+        Si dejó de reproducirse de forma natural, avanza automáticamente a la siguiente canción
+        (o detiene el estado visual si solo hay una pista).
+        """
+        if self.reproduciendo and self.cancion_actual:
+            if self.audio.esta_reproduciendo():
+                pos_ms = self.audio.obtener_posicion_ms()
+                if pos_ms >= 0:
+                    actual_seg = pos_ms // 1000
+                    self.player_bar.actualizar_progreso(actual_seg, self.duracion_actual_seg)
+            else:
+                # La canción terminó de forma natural
+                print(f"[Reproducción] Finalizó '{self.cancion_actual.get('titulo')}'.")
+                if len(self.canciones) > 1:
+                    self.siguiente_cancion()
+                else:
+                    self.reproduciendo = False
+                    self.player_bar.set_play_icon(False)
+                    self.player_bar.reiniciar_progreso()
+
+        self.after(500, self.verificar_estado_audio)
 
     def toggle_play(self):
         """Alterna el estado general de reproducción entre Play y Pausa."""
@@ -382,6 +560,15 @@ class AppMusicPlayer(tk.Tk):
             self.player_bar.set_play_icon(False)
             self.audio.pausar()
 
+    # =========================================================================
+    # CAMBIO: NAVEGACIÓN ENTRE PISTAS (ANTERIOR / SIGUIENTE) Y CONFIGURACIÓN
+    # =========================================================================
+    # - Qué se agregó:
+    #   1. _obtener_indice_actual(): Busca la posición de la canción actual en
+    #      la lista visible (self.canciones), incluso si cambió por filtros.
+    #   2. siguiente_cancion(): Avanza a la siguiente pista con recorrido circular.
+    #   3. anterior_cancion(): Retrocede a la pista anterior con recorrido circular.
+    #   4. abrir_configuracion(): Muestra la ventana modal ConfigDialog.
     def _obtener_indice_actual(self):
         """Localiza el índice de la canción actual dentro de la lista 'self.canciones'.
 

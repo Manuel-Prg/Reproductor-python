@@ -19,7 +19,7 @@ from .db_conexion import (
 )
 
 from .canciones_dao import (
-    insertar_o_actualizar_cacion,
+    insertar_o_actualizar_cancion,
     sincronizar_canciones_carpeta,
     obtener_todas_las_canciones,
     obtener_cancion_por_id,
@@ -27,7 +27,8 @@ from .canciones_dao import (
     alternar_favorito,
     obtener_favoritos,
     eliminar_cancion,
-    registrar_historial
+    registrar_historial,
+    actualizar_duracion_cancion
 )
 
 from .playlist_dao import (
@@ -45,7 +46,7 @@ __all__ = [
     "obtener_conexion",
     "inicializar_base_de_datos",
     # DAO Canciones
-    "insertar_o_actualizar_cacion",
+    "insertar_o_actualizar_cancion",
     "sincronizar_canciones_carpeta",
     "obtener_todas_las_canciones",
     "obtener_cancion_por_id",
@@ -54,6 +55,7 @@ __all__ = [
     "obtener_favoritos",
     "eliminar_cancion",
     "registrar_historial",
+    "actualizar_duracion_cancion",
     # DAO Playlists
     "crear_playlist",
     "obtener_playlists",

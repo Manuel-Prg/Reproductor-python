@@ -24,7 +24,7 @@ CREATE TABLE
     IF NOT EXISTS Playlist_canciones (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         playlist_id INTEGER NOT NULL,
-        canciones_id INTEGET NOT NULL,
+        cancion_id INTEGET NOT NULL,
         orden INTEGER DEFAULT 0,
         fecha_agregado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (playlist_id) REFERENCES lista_reproduccion (id) ON DELETE CASCADE,
@@ -36,7 +36,7 @@ CREATE TABLE
 CREATE TABLE
     IF NOT EXISTS historial_reproduccion (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        cancion_id INTERGER NOT NULL,
+        cancion_id INTEGER NOT NULL,
         fecha_reproduccion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (cancion_id) REFERENCES canciones (id) ON DELETE CASCADE
     );
